@@ -1,0 +1,2560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>闲鱼风格对话生成器</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #ff6b35;
+            --secondary-color: #ffd700;
+            --light-color: #f8f9fa;
+            --dark-color: #333;
+            --gray-color: #666;
+            --light-gray: #e0e0e0;
+            --border-radius: 12px;
+            --box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+            
+            /* 气泡颜色变量 - 默认值 */
+            --left-bubble-color: #f0f0f0;
+            --right-bubble-color: #e1f5fe;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background-color: #f5f5f5;
+            color: var(--dark-color);
+            line-height: 1.6;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, var(--primary-color), #ff8c5a);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            border-bottom-left-radius: 20px;
+            border-bottom-right-radius: 20px;
+            box-shadow: var(--box-shadow);
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            max-width: 800px;
+            margin: 0 auto;
+            font-size: 14px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto 40px;
+            padding: 0 20px;
+        }
+        
+        /* 预览面板 */
+        .preview-panel {
+            background-color: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .preview-header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .preview-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .view-toggle {
+            display: flex;
+            background-color: rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            overflow: hidden;
+        }
+        
+        .view-option {
+            padding: 8px 20px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        .view-option.active {
+            background-color: white;
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+        
+        .preview-content {
+            flex: 1;
+            overflow-y: auto;
+            background-color: var(--light-color);
+        }
+        
+        /* 闲鱼界面模拟 */
+        .xianyu-preview {
+            background-color: white;
+            border-radius: var(--border-radius);
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            margin: 20px;
+            position: relative;
+        }
+        
+        .shop-header {
+            padding: 15px;
+            border-bottom: 1px solid var(--light-gray);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .shop-name {
+            font-weight: 700;
+            font-size: 18px;
+        }
+        
+        .shop-badge {
+            background-color: var(--secondary-color);
+            color: #8a6d00;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .member-info {
+            padding: 15px;
+            border-bottom: 1px solid var(--light-gray);
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .member-name {
+            color: var(--gray-color);
+        }
+        
+        .transaction-status {
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+        
+        .product-image {
+            width: 100%;
+            height: 250px;
+            background-color: #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .product-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .default-image {
+            color: var(--gray-color);
+            text-align: center;
+        }
+        
+        .default-image i {
+            font-size: 60px;
+            margin-bottom: 10px;
+            opacity: 0.5;
+        }
+        
+        .image-upload-btn {
+            position: absolute;
+            bottom: 15px;
+            right: 15px;
+            background-color: rgba(255, 107, 53, 0.9);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 8px 15px;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .price-section {
+            padding: 15px;
+            border-bottom: 1px solid var(--light-gray);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .original-price-large {
+            font-size: 28px;
+            color: var(--primary-color);
+            font-weight: 800;
+        }
+        
+        .price-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .price-btn {
+            padding: 8px 15px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: default;
+        }
+        
+        .buy-btn {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        .bargain-btn {
+            background-color: var(--secondary-color);
+            color: var(--dark-color);
+        }
+        
+        .blocked-notice {
+            padding: 15px;
+            color: #ff4444;
+            font-size: 14px;
+            text-align: center;
+            border-bottom: 1px solid var(--light-gray);
+        }
+        
+        .chat-container {
+            padding: 15px;
+            min-height: 300px;
+            max-height: 400px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chat-message {
+            max-width: 80%;
+            margin-bottom: 20px;
+            padding: 12px 15px;
+            border-radius: 18px;
+            position: relative;
+            word-wrap: break-word;
+            line-height: 1.5;
+            font-size: 15px;
+        }
+        
+        .left-message {
+            align-self: flex-start;
+            background-color: var(--left-bubble-color);
+            border-bottom-left-radius: 5px;
+        }
+        
+        .right-message {
+            align-self: flex-end;
+            background-color: var(--right-bubble-color);
+            border-bottom-right-radius: 5px;
+        }
+        
+        .message-footer {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 5px;
+            font-size: 12px;
+            color: var(--gray-color);
+        }
+        
+        .message-time {
+            font-size: 12px;
+            color: var(--gray-color);
+            cursor: pointer;
+        }
+        
+        .message-time:hover {
+            text-decoration: underline;
+        }
+        
+        .read-status {
+            font-size: 12px;
+            color: var(--gray-color);
+            cursor: pointer;
+        }
+        
+        .read-status:hover {
+            text-decoration: underline;
+        }
+        
+        .warning-icon {
+            position: absolute;
+            left: -25px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #ff4444;
+            font-size: 16px;
+        }
+        
+        .chat-controls {
+            padding: 15px;
+            border-top: 1px solid var(--light-gray);
+            background-color: white;
+        }
+        
+        .control-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .control-label {
+            font-size: 14px;
+            color: var(--gray-color);
+            white-space: nowrap;
+        }
+        
+        input[type="text"],
+        input[type="number"],
+        input[type="color"] {
+            padding: 8px 12px;
+            border: 1px solid var(--light-gray);
+            border-radius: 6px;
+            font-size: 14px;
+            width: 120px;
+        }
+        
+        input[type="color"] {
+            width: 50px;
+            height: 40px;
+            padding: 2px;
+            cursor: pointer;
+        }
+        
+        input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--primary-color);
+        }
+        
+        .message-input-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .message-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1px solid var(--light-gray);
+            border-radius: 20px;
+            font-size: 15px;
+        }
+        
+        .send-buttons {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #e55a2b;
+        }
+        
+        .btn-secondary {
+            background-color: var(--light-gray);
+            color: var(--dark-color);
+        }
+        
+        .btn-secondary:hover {
+            background-color: #d0d0d0;
+        }
+        
+        .btn-success {
+            background-color: #28a745;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background-color: #218838;
+        }
+        
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 13px;
+        }
+        
+        .color-preview {
+            width: 24px;
+            height: 24px;
+            border-radius: 4px;
+            border: 1px solid var(--light-gray);
+            display: inline-block;
+            vertical-align: middle;
+            margin-left: 5px;
+        }
+        
+        .seller-preview {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--gray-color);
+            font-size: 18px;
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .seller-preview i {
+            font-size: 60px;
+            margin-bottom: 20px;
+            color: var(--light-gray);
+        }
+        
+        .control-hint {
+            font-size: 12px;
+            color: var(--gray-color);
+            margin-top: 5px;
+            font-style: italic;
+        }
+        
+        .message-actions {
+            position: absolute;
+            top: -10px;
+            right: 10px;
+            display: none;
+            gap: 5px;
+        }
+        
+        .chat-message:hover .message-actions {
+            display: flex;
+        }
+        
+        .action-btn {
+            background-color: rgba(255, 255, 255, 0.9);
+            border: 1px solid var(--light-gray);
+            border-radius: 4px;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            cursor: pointer;
+            color: var(--gray-color);
+        }
+        
+        .action-btn:hover {
+            background-color: white;
+            color: var(--primary-color);
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .save-btn-container {
+            display: flex;
+            justify-content: center;
+            margin-top: 15px;
+        }
+        
+        .preview-content-area {
+            /* 这个区域将用于截图 */
+        }
+        
+        /* 用于完整导出对话的临时样式 */
+        .export-mode .chat-container {
+            max-height: none !important;
+            overflow: visible !important;
+        }
+        
+        .export-mode .chat-message {
+            opacity: 1 !important;
+            transform: none !important;
+        }
+        
+        /* 新增评价消息样式 */
+        .review-message {
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 10px;
+            margin-top: 8px;
+        }
+        
+        .review-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #333;
+        }
+        
+        .review-content {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.4;
+        }
+        
+        .review-link {
+            color: #007bff;
+            text-decoration: none;
+            font-size: 13px;
+            display: inline-block;
+            margin-top: 5px;
+        }
+        
+        .review-link:hover {
+            text-decoration: underline;
+        }
+        
+        /* 新增状态消息样式 */
+        .status-message {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .status-subtext {
+            font-size: 13px;
+            color: #666;
+        }
+        
+        .custom-review-input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 0 10px;
+            }
+            
+            .xianyu-preview {
+                margin: 10px;
+            }
+            
+            .control-row {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .send-buttons {
+                flex-direction: column;
+                gap: 5px;
+            }
+            
+            .btn {
+                width: 100%;
+            }
+            
+            input[type="color"] {
+                width: 40px;
+                height: 35px;
+            }
+            
+            .custom-review-input {
+                font-size: 12px;
+                padding: 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1><i class="fas fa-comments"></i> 闲鱼风格对话生成器</h1>
+        <p>工具制作：@村里最乱炒的坏厨</p>
+    </div>
+    
+    <div class="container">
+        <!-- 预览面板 -->
+        <div class="preview-panel">
+            <div class="preview-header">
+                <div class="preview-title">实时预览与编辑</div>
+                <div class="view-toggle">
+                    <div class="view-option active" data-view="buyer">买家视角</div>
+                    <div class="view-option" data-view="seller">卖家视角</div>
+                </div>
+            </div>
+            
+            <div class="preview-content">
+                <!-- 买家视角预览 -->
+                <div id="buyerPreview" class="xianyu-preview">
+                    <!-- 截图区域：从shop-header到chat-container -->
+                    <div id="buyerScreenshotArea">
+                        <div class="shop-header">
+                            <div class="shop-name" id="previewShopName" contenteditable="true" title="点击编辑店铺名称">这是店铺名称</div>
+                            <div class="shop-badge" id="previewGoodReview">千次好评</div>
+                        </div>
+                        
+                        <div class="member-info">
+                            <div class="member-name">会员名：<span id="previewMemberName" contenteditable="true" title="点击编辑会员名">点击修改***会员名</span></div>
+                            <div class="transaction-status" id="previewTransactionStatus">交易关闭</div>
+                        </div>
+                        
+                        <div class="product-image" id="productImage">
+                            <div class="default-image">
+                                <i class="fas fa-image"></i>
+                                <p>商品图片预览</p>
+                            </div>
+                            <button class="image-upload-btn" id="imageUploadBtn">
+                                <i class="fas fa-upload"></i> 上传图片
+                            </button>
+                            <input type="file" id="imageInput" accept="image/*" style="display: none;">
+                        </div>
+                        
+                        <div class="price-section">
+                            <div class="original-price-large" id="previewOriginalPrice" contenteditable="true" title="点击编辑价格">7.99</div>
+                            <div class="price-buttons">
+                                <div class="price-btn buy-btn" id="previewBuyBtn">直接买</div>
+                                <div class="price-btn bargain-btn" id="previewBargainBtn" style="display: none;">小刀价买</div>
+                            </div>
+                        </div>
+                        
+                        <div class="blocked-notice" id="previewBlockedNotice" style="display: none;">
+                            由于对方设置，你无法与ta进行对话
+                        </div>
+                        
+                        <div class="chat-container" id="buyerChatContainer">
+                            <!-- 对话气泡将在这里动态生成 -->
+                        </div>
+                    </div>
+                    
+                    <!-- 控制面板：不包含在截图中 -->
+                    <div class="chat-controls">
+                        <div class="control-row">
+                            <div class="control-group">
+                                <input type="checkbox" id="showGoodReviewCheckbox" checked>
+                                <label class="control-label" for="showGoodReviewCheckbox">显示"千次好评"</label>
+                            </div>
+                            
+                            <div class="control-group">
+                                <input type="checkbox" id="showBlockedNoticeCheckbox">
+                                <label class="control-label" for="showBlockedNoticeCheckbox">显示无法对话提示</label>
+                            </div>
+                            
+                            <div class="control-group">
+                                <input type="checkbox" id="showTransactionStatusCheckbox" checked>
+                                <label class="control-label" for="showTransactionStatusCheckbox">显示交易状态</label>
+                            </div>
+                        </div>
+                        
+                        <div class="control-row">
+                            <div class="control-group">
+                                <input type="checkbox" id="enableBargainCheckbox">
+                                <label class="control-label" for="enableBargainCheckbox">开启"小刀价"</label>
+                            </div>
+                            
+                            <div class="control-group" id="bargainPriceGroup" style="display: none;">
+                                <label class="control-label">小刀价格：</label>
+                                <input type="number" id="bargainPriceInput" value="7.58" step="0.01" min="0" style="width: 80px;">
+                            </div>
+                            
+                            <div class="control-group">
+                                <input type="checkbox" id="enableRefundCheckbox">
+                                <label class="control-label" for="enableRefundCheckbox">启用退款功能</label>
+                            </div>
+                        </div>
+                        
+                        <!-- 新增：买家视角状态消息 -->
+                        <div class="control-row">
+                            <div class="control-group">
+                                <input type="checkbox" id="buyerShowShippedCheckbox">
+                                <label class="control-label" for="buyerShowShippedCheckbox">显示"卖家已发货"</label>
+                            </div>
+                            
+                            <div class="control-group">
+                                <input type="checkbox" id="buyerShowReceivedCheckbox">
+                                <label class="control-label" for="buyerShowReceivedCheckbox">显示"我已收货"</label>
+                            </div>
+                            
+                            <div class="control-group">
+                                <input type="checkbox" id="buyerShowBuyerReviewCheckbox">
+                                <label class="control-label" for="buyerShowBuyerReviewCheckbox">显示"我完成了评价"(买家)</label>
+                            </div>
+                            
+                            <div class="control-group">
+                                <input type="checkbox" id="buyerShowSellerReviewCheckbox">
+                                <label class="control-label" for="buyerShowSellerReviewCheckbox">显示"我完成了评价"(卖家)</label>
+                            </div>
+                        </div>
+                        
+                        <!-- 买家评价内容自定义 -->
+                        <div class="control-row" id="buyerBuyerReviewContentGroup" style="display: none;">
+                            <div class="control-group" style="width: 100%;">
+                                <label class="control-label" for="buyerBuyerReviewContent">买家评价内容：</label>
+                                <input type="text" class="custom-review-input" id="buyerBuyerReviewContent" placeholder="输入买家评价内容...">
+                            </div>
+                        </div>
+                        
+                        <!-- 卖家评价内容自定义 -->
+                        <div class="control-row" id="buyerSellerReviewContentGroup" style="display: none;">
+                            <div class="control-group" style="width: 100%;">
+                                <label class="control-label" for="buyerSellerReviewContent">卖家评价内容：</label>
+                                <input type="text" class="custom-review-input" id="buyerSellerReviewContent" placeholder="输入卖家评价内容...">
+                            </div>
+                        </div>
+                        
+                        <!-- 新增：气泡颜色自定义 -->
+                        <div class="control-row">
+                            <div class="control-group">
+                                <label class="control-label">左边气泡颜色：</label>
+                                <input type="color" id="leftBubbleColor" value="#f0f0f0">
+                                <span class="color-preview" id="leftColorPreview" style="background-color: #f0f0f0;"></span>
+                            </div>
+                            
+                            <div class="control-group">
+                                <label class="control-label">右边气泡颜色：</label>
+                                <input type="color" id="rightBubbleColor" value="#e1f5fe">
+                                <span class="color-preview" id="rightColorPreview" style="background-color: #e1f5fe;"></span>
+                            </div>
+                            
+                            <div class="control-group">
+                                <button class="btn btn-secondary btn-small" id="resetBubbleColorsBtn">
+                                    <i class="fas fa-undo"></i> 重置颜色
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="message-input-group">
+                            <input type="text" class="message-input" id="newMessageInput" placeholder="输入要添加的对话内容...">
+                            <div class="send-buttons">
+                                <button class="btn btn-primary" id="addLeftMessageBtn">
+                                    <i class="fas fa-arrow-left"></i> 添加左边
+                                </button>
+                                <button class="btn btn-primary" id="addRightMessageBtn">
+                                    <i class="fas fa-arrow-right"></i> 添加右边
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="control-row">
+                            <div class="control-group">
+                                <button class="btn btn-secondary btn-small" id="clearMessagesBtn">
+                                    <i class="fas fa-trash"></i> 清空对话
+                                </button>
+                            </div>
+                            
+                            <div class="control-group">
+                                <button class="btn btn-success btn-small" id="saveImageBtn">
+                                    <i class="fas fa-camera"></i> 保存为PNG
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="control-hint">
+                            提示：点击店铺名称、会员名、价格可直接编辑；点击上传图片按钮可更换商品图片；点击消息时间和已读状态可单独编辑
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 卖家视角预览 -->
+                <div id="sellerPreview" class="xianyu-preview" style="display: none;">
+                    <!-- 截图区域：从shop-header到chat-container -->
+                    <div id="sellerScreenshotArea">
+                        <div class="shop-header">
+                            <div class="shop-name" id="sellerPreviewShopName" contenteditable="true" title="点击编辑买家名称">这是买家名称</div>
+                            <div class="shop-badge" id="sellerPreviewGoodReview">千次好评</div>
+                        </div>
+                        
+                        <div class="member-info">
+                            <div class="member-name">会员名：<span id="sellerPreviewMemberName" contenteditable="true" title="点击编辑会员名">点击修改***会员名</span></div>
+                            <div class="transaction-status" id="sellerPreviewTransactionStatus">交易关闭</div>
+                        </div>
+                        
+                        <div class="product-image" id="sellerProductImage">
+                            <div class="default-image">
+                                <i class="fas fa-image"></i>
+                                <p>商品图片预览</p>
+                            </div>
+                            <button class="image-upload-btn" id="sellerImageUploadBtn">
+                                <i class="fas fa-upload"></i> 上传图片
+                            </button>
+                            <input type="file" id="sellerImageInput" accept="image/*" style="display: none;">
+                        </div>
+                        
+                        <div class="price-section">
+                            <div class="original-price-large" id="sellerPreviewOriginalPrice" contenteditable="true" title="点击编辑价格">7.99</div>
+                            <!-- 卖家界面删除按钮 -->
+                        </div>
+                        
+                        <div class="blocked-notice" id="sellerPreviewBlockedNotice" style="display: none;">
+                            由于对方设置，你无法与ta进行对话
+                        </div>
+                        
+                        <div class="chat-container" id="sellerChatContainer">
+                            <!-- 对话气泡将在这里动态生成 -->
+                        </div>
+                    </div>
+                    
+                    <!-- 控制面板：不包含在截图中 -->
+                    <div class="chat-controls">
+                        <div class="control-row">
+                            <div class="control-group">
+                                <input type="checkbox" id="sellerShowGoodReviewCheckbox" checked>
+                                <label class="control-label" for="sellerShowGoodReviewCheckbox">显示"千次好评"</label>
+                            </div>
+                            
+                            <div class="control-group">
+                                <input type="checkbox" id="sellerShowBlockedNoticeCheckbox">
+                                <label class="control-label" for="sellerShowBlockedNoticeCheckbox">显示无法对话提示</label>
+                            </div>
+                            
+                            <div class="control-group">
+                                <input type="checkbox" id="sellerShowTransactionStatusCheckbox" checked>
+                                <label class="control-label" for="sellerShowTransactionStatusCheckbox">显示交易状态</label>
+                            </div>
+                        </div>
+                        
+                        <div class="control-row">
+                            <div class="control-group">
+                                <input type="checkbox" id="sellerEnableBargainCheckbox">
+                                <label class="control-label" for="sellerEnableBargainCheckbox">开启"小刀价"</label>
+                            </div>
+                            
+                            <div class="control-group" id="sellerBargainPriceGroup" style="display: none;">
+                                <label class="control-label">小刀价格：</label>
+                                <input type="number" id="sellerBargainPriceInput" value="7.58" step="0.01" min="0" style="width: 80px;">
+                            </div>
+                            
+                            <div class="control-group">
+                                <input type="checkbox" id="sellerEnableRefundCheckbox">
+                                <label class="control-label" for="sellerEnableRefundCheckbox">启用退款功能</label>
+                            </div>
+                        </div>
+                        
+                        <!-- 新增：卖家视角状态消息 -->
+                        <div class="control-row">
+                            <div class="control-group">
+                                <input type="checkbox" id="sellerShowShippedCheckbox">
+                                <label class="control-label" for="sellerShowShippedCheckbox">显示"我已发货"</label>
+                            </div>
+                            
+                            <div class="control-group">
+                                <input type="checkbox" id="sellerShowReceivedCheckbox">
+                                <label class="control-label" for="sellerShowReceivedCheckbox">显示"买家已收货"</label>
+                            </div>
+                            
+                            <div class="control-group">
+                                <input type="checkbox" id="sellerShowBuyerReviewCheckbox">
+                                <label class="control-label" for="sellerShowBuyerReviewCheckbox">显示"我完成了评价"(买家)</label>
+                            </div>
+                            
+                            <div class="control-group">
+                                <input type="checkbox" id="sellerShowSellerReviewCheckbox">
+                                <label class="control-label" for="sellerShowSellerReviewCheckbox">显示"我完成了评价"(卖家)</label>
+                            </div>
+                        </div>
+                        
+                        <!-- 买家评价内容自定义 -->
+                        <div class="control-row" id="sellerBuyerReviewContentGroup" style="display: none;">
+                            <div class="control-group" style="width: 100%;">
+                                <label class="control-label" for="sellerBuyerReviewContent">买家评价内容：</label>
+                                <input type="text" class="custom-review-input" id="sellerBuyerReviewContent" placeholder="输入买家评价内容...">
+                            </div>
+                        </div>
+                        
+                        <!-- 卖家评价内容自定义 -->
+                        <div class="control-row" id="sellerSellerReviewContentGroup" style="display: none;">
+                            <div class="control-group" style="width: 100%;">
+                                <label class="control-label" for="sellerSellerReviewContent">卖家评价内容：</label>
+                                <input type="text" class="custom-review-input" id="sellerSellerReviewContent" placeholder="输入卖家评价内容...">
+                            </div>
+                        </div>
+                        
+                        <!-- 新增：气泡颜色自定义 -->
+                        <div class="control-row">
+                            <div class="control-group">
+                                <label class="control-label">左边气泡颜色：</label>
+                                <input type="color" id="sellerLeftBubbleColor" value="#f0f0f0">
+                                <span class="color-preview" id="sellerLeftColorPreview" style="background-color: #f0f0f0;"></span>
+                            </div>
+                            
+                            <div class="control-group">
+                                <label class="control-label">右边气泡颜色：</label>
+                                <input type="color" id="sellerRightBubbleColor" value="#e1f5fe">
+                                <span class="color-preview" id="sellerRightColorPreview" style="background-color: #e1f5fe;"></span>
+                            </div>
+                            
+                            <div class="control-group">
+                                <button class="btn btn-secondary btn-small" id="sellerResetBubbleColorsBtn">
+                                    <i class="fas fa-undo"></i> 重置颜色
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="message-input-group">
+                            <input type="text" class="message-input" id="sellerNewMessageInput" placeholder="输入要添加的对话内容...">
+                            <div class="send-buttons">
+                                <button class="btn btn-primary" id="sellerAddLeftMessageBtn">
+                                    <i class="fas fa-arrow-left"></i> 添加左边
+                                </button>
+                                <button class="btn btn-primary" id="sellerAddRightMessageBtn">
+                                    <i class="fas fa-arrow-right"></i> 添加右边
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="control-row">
+                            <div class="control-group">
+                                <button class="btn btn-secondary btn-small" id="sellerClearMessagesBtn">
+                                    <i class="fas fa-trash"></i> 清空对话
+                                </button>
+                            </div>
+                            
+                            <div class="control-group">
+                                <button class="btn btn-success btn-small" id="sellerSaveImageBtn">
+                                    <i class="fas fa-camera"></i> 保存为PNG
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="control-hint">
+                            提示：点击买家名称、会员名、价格可直接编辑；点击上传图片按钮可更换商品图片；点击消息时间和已读状态可单独编辑
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let buyerChatMessages = [];
+        let sellerChatMessages = [];
+        let currentView = 'buyer';
+        let buyerImageUploaded = false;
+        let sellerImageUploaded = false;
+        
+        // 气泡颜色默认值
+        const defaultLeftBubbleColor = '#f0f0f0';
+        const defaultRightBubbleColor = '#e1f5fe';
+        
+        // DOM元素
+        const viewOptions = document.querySelectorAll('.view-option');
+        const buyerPreview = document.getElementById('buyerPreview');
+        const sellerPreview = document.getElementById('sellerPreview');
+        
+        // 买家视角DOM元素
+        const previewShopName = document.getElementById('previewShopName');
+        const previewGoodReview = document.getElementById('previewGoodReview');
+        const previewMemberName = document.getElementById('previewMemberName');
+        const previewTransactionStatus = document.getElementById('previewTransactionStatus');
+        const productImage = document.getElementById('productImage');
+        const imageUploadBtn = document.getElementById('imageUploadBtn');
+        const imageInput = document.getElementById('imageInput');
+        const previewOriginalPrice = document.getElementById('previewOriginalPrice');
+        const previewBuyBtn = document.getElementById('previewBuyBtn');
+        const previewBargainBtn = document.getElementById('previewBargainBtn');
+        const previewBlockedNotice = document.getElementById('previewBlockedNotice');
+        const buyerChatContainer = document.getElementById('buyerChatContainer');
+        const buyerScreenshotArea = document.getElementById('buyerScreenshotArea');
+        
+        // 卖家视角DOM元素
+        const sellerPreviewShopName = document.getElementById('sellerPreviewShopName');
+        const sellerPreviewGoodReview = document.getElementById('sellerPreviewGoodReview');
+        const sellerPreviewMemberName = document.getElementById('sellerPreviewMemberName');
+        const sellerPreviewTransactionStatus = document.getElementById('sellerPreviewTransactionStatus');
+        const sellerProductImage = document.getElementById('sellerProductImage');
+        const sellerImageUploadBtn = document.getElementById('sellerImageUploadBtn');
+        const sellerImageInput = document.getElementById('sellerImageInput');
+        const sellerPreviewOriginalPrice = document.getElementById('sellerPreviewOriginalPrice');
+        const sellerPreviewBlockedNotice = document.getElementById('sellerPreviewBlockedNotice');
+        const sellerChatContainer = document.getElementById('sellerChatContainer');
+        const sellerScreenshotArea = document.getElementById('sellerScreenshotArea');
+        
+        // 控制元素 - 买家视角
+        const showGoodReviewCheckbox = document.getElementById('showGoodReviewCheckbox');
+        const showBlockedNoticeCheckbox = document.getElementById('showBlockedNoticeCheckbox');
+        const showTransactionStatusCheckbox = document.getElementById('showTransactionStatusCheckbox');
+        const enableBargainCheckbox = document.getElementById('enableBargainCheckbox');
+        const bargainPriceGroup = document.getElementById('bargainPriceGroup');
+        const bargainPriceInput = document.getElementById('bargainPriceInput');
+        const enableRefundCheckbox = document.getElementById('enableRefundCheckbox');
+        const clearMessagesBtn = document.getElementById('clearMessagesBtn');
+        const newMessageInput = document.getElementById('newMessageInput');
+        const addLeftMessageBtn = document.getElementById('addLeftMessageBtn');
+        const addRightMessageBtn = document.getElementById('addRightMessageBtn');
+        const saveImageBtn = document.getElementById('saveImageBtn');
+        
+        // 新增：买家视角状态消息控制元素
+        const buyerShowShippedCheckbox = document.getElementById('buyerShowShippedCheckbox');
+        const buyerShowReceivedCheckbox = document.getElementById('buyerShowReceivedCheckbox');
+        const buyerShowBuyerReviewCheckbox = document.getElementById('buyerShowBuyerReviewCheckbox');
+        const buyerShowSellerReviewCheckbox = document.getElementById('buyerShowSellerReviewCheckbox');
+        const buyerBuyerReviewContentGroup = document.getElementById('buyerBuyerReviewContentGroup');
+        const buyerBuyerReviewContentInput = document.getElementById('buyerBuyerReviewContent');
+        const buyerSellerReviewContentGroup = document.getElementById('buyerSellerReviewContentGroup');
+        const buyerSellerReviewContentInput = document.getElementById('buyerSellerReviewContent');
+        
+        // 控制元素 - 卖家视角
+        const sellerShowGoodReviewCheckbox = document.getElementById('sellerShowGoodReviewCheckbox');
+        const sellerShowBlockedNoticeCheckbox = document.getElementById('sellerShowBlockedNoticeCheckbox');
+        const sellerShowTransactionStatusCheckbox = document.getElementById('sellerShowTransactionStatusCheckbox');
+        const sellerEnableBargainCheckbox = document.getElementById('sellerEnableBargainCheckbox');
+        const sellerBargainPriceGroup = document.getElementById('sellerBargainPriceGroup');
+        const sellerBargainPriceInput = document.getElementById('sellerBargainPriceInput');
+        const sellerEnableRefundCheckbox = document.getElementById('sellerEnableRefundCheckbox');
+        const sellerClearMessagesBtn = document.getElementById('sellerClearMessagesBtn');
+        const sellerNewMessageInput = document.getElementById('sellerNewMessageInput');
+        const sellerAddLeftMessageBtn = document.getElementById('sellerAddLeftMessageBtn');
+        const sellerAddRightMessageBtn = document.getElementById('sellerAddRightMessageBtn');
+        const sellerSaveImageBtn = document.getElementById('sellerSaveImageBtn');
+        
+        // 新增：卖家视角状态消息控制元素
+        const sellerShowShippedCheckbox = document.getElementById('sellerShowShippedCheckbox');
+        const sellerShowReceivedCheckbox = document.getElementById('sellerShowReceivedCheckbox');
+        const sellerShowBuyerReviewCheckbox = document.getElementById('sellerShowBuyerReviewCheckbox');
+        const sellerShowSellerReviewCheckbox = document.getElementById('sellerShowSellerReviewCheckbox');
+        const sellerBuyerReviewContentGroup = document.getElementById('sellerBuyerReviewContentGroup');
+        const sellerBuyerReviewContentInput = document.getElementById('sellerBuyerReviewContent');
+        const sellerSellerReviewContentGroup = document.getElementById('sellerSellerReviewContentGroup');
+        const sellerSellerReviewContentInput = document.getElementById('sellerSellerReviewContent');
+        
+        // 新增：气泡颜色控制元素
+        const leftBubbleColorInput = document.getElementById('leftBubbleColor');
+        const rightBubbleColorInput = document.getElementById('rightBubbleColor');
+        const leftColorPreview = document.getElementById('leftColorPreview');
+        const rightColorPreview = document.getElementById('rightColorPreview');
+        const resetBubbleColorsBtn = document.getElementById('resetBubbleColorsBtn');
+        
+        // 卖家视角气泡颜色控制元素
+        const sellerLeftBubbleColorInput = document.getElementById('sellerLeftBubbleColor');
+        const sellerRightBubbleColorInput = document.getElementById('sellerRightBubbleColor');
+        const sellerLeftColorPreview = document.getElementById('sellerLeftColorPreview');
+        const sellerRightColorPreview = document.getElementById('sellerRightColorPreview');
+        const sellerResetBubbleColorsBtn = document.getElementById('sellerResetBubbleColorsBtn');
+        
+        // 初始化函数
+        function init() {
+            // 设置初始预览
+            loadExampleMessages();
+            
+            // 初始化气泡颜色
+            updateBubbleColors();
+            updateSellerBubbleColors();
+            
+            // 事件监听器
+            setupEventListeners();
+        }
+        
+        // 设置事件监听器
+        function setupEventListeners() {
+            // 视图切换
+            viewOptions.forEach(option => {
+                option.addEventListener('click', () => {
+                    viewOptions.forEach(opt => opt.classList.remove('active'));
+                    option.classList.add('active');
+                    currentView = option.dataset.view;
+                    toggleView();
+                });
+            });
+            
+            // 买家视角图片上传
+            imageUploadBtn.addEventListener('click', () => imageInput.click());
+            imageInput.addEventListener('change', () => handleImageUpload('buyer'));
+            
+            // 卖家视角图片上传
+            sellerImageUploadBtn.addEventListener('click', () => sellerImageInput.click());
+            sellerImageInput.addEventListener('change', () => handleImageUpload('seller'));
+            
+            // 买家视角店铺信息编辑
+            previewShopName.addEventListener('input', () => {
+                if (previewShopName.textContent.trim() === '') {
+                    previewShopName.textContent = '这是店铺名称';
+                }
+            });
+            
+            previewMemberName.addEventListener('input', () => {
+                if (previewMemberName.textContent.trim() === '') {
+                    previewMemberName.textContent = '点击修改***会员名';
+                }
+            });
+            
+            previewOriginalPrice.addEventListener('input', () => {
+                // 确保价格格式正确
+                const price = previewOriginalPrice.textContent.trim();
+                if (!/^\d+(\.\d{0,2})?$/.test(price) || price === '') {
+                    previewOriginalPrice.textContent = '7.99';
+                }
+            });
+            
+            // 卖家视角买家信息编辑
+            sellerPreviewShopName.addEventListener('input', () => {
+                if (sellerPreviewShopName.textContent.trim() === '') {
+                    sellerPreviewShopName.textContent = '这是买家名称';
+                }
+            });
+            
+            sellerPreviewMemberName.addEventListener('input', () => {
+                if (sellerPreviewMemberName.textContent.trim() === '') {
+                    sellerPreviewMemberName.textContent = '点击修改***会员名';
+                }
+            });
+            
+            sellerPreviewOriginalPrice.addEventListener('input', () => {
+                // 确保价格格式正确
+                const price = sellerPreviewOriginalPrice.textContent.trim();
+                if (!/^\d+(\.\d{0,2})?$/.test(price) || price === '') {
+                    sellerPreviewOriginalPrice.textContent = '7.99';
+                }
+            });
+            
+            // 控制选项变化 - 买家视角
+            showGoodReviewCheckbox.addEventListener('change', () => {
+                previewGoodReview.style.display = showGoodReviewCheckbox.checked ? 'block' : 'none';
+            });
+            
+            showBlockedNoticeCheckbox.addEventListener('change', () => {
+                previewBlockedNotice.style.display = showBlockedNoticeCheckbox.checked ? 'block' : 'none';
+            });
+            
+            showTransactionStatusCheckbox.addEventListener('change', () => {
+                previewTransactionStatus.style.display = showTransactionStatusCheckbox.checked ? 'block' : 'none';
+            });
+            
+            enableBargainCheckbox.addEventListener('change', () => toggleBargain('buyer'));
+            bargainPriceInput.addEventListener('input', () => updateBargainPrice('buyer'));
+            
+            enableRefundCheckbox.addEventListener('change', () => toggleRefund('buyer'));
+            
+            // 新增：买家视角状态消息事件监听
+            buyerShowShippedCheckbox.addEventListener('change', () => toggleBuyerShipped());
+            buyerShowReceivedCheckbox.addEventListener('change', () => toggleBuyerReceived());
+            buyerShowBuyerReviewCheckbox.addEventListener('change', () => toggleBuyerBuyerReview());
+            buyerShowSellerReviewCheckbox.addEventListener('change', () => toggleBuyerSellerReview());
+            buyerBuyerReviewContentInput.addEventListener('input', () => updateBuyerBuyerReviewContent());
+            buyerSellerReviewContentInput.addEventListener('input', () => updateBuyerSellerReviewContent());
+            
+            // 控制选项变化 - 卖家视角
+            sellerShowGoodReviewCheckbox.addEventListener('change', () => {
+                sellerPreviewGoodReview.style.display = sellerShowGoodReviewCheckbox.checked ? 'block' : 'none';
+            });
+            
+            sellerShowBlockedNoticeCheckbox.addEventListener('change', () => {
+                sellerPreviewBlockedNotice.style.display = sellerShowBlockedNoticeCheckbox.checked ? 'block' : 'none';
+            });
+            
+            sellerShowTransactionStatusCheckbox.addEventListener('change', () => {
+                sellerPreviewTransactionStatus.style.display = sellerShowTransactionStatusCheckbox.checked ? 'block' : 'none';
+            });
+            
+            sellerEnableBargainCheckbox.addEventListener('change', () => toggleBargain('seller'));
+            sellerBargainPriceInput.addEventListener('input', () => updateBargainPrice('seller'));
+            
+            sellerEnableRefundCheckbox.addEventListener('change', () => toggleRefund('seller'));
+            
+            // 新增：卖家视角状态消息事件监听
+            sellerShowShippedCheckbox.addEventListener('change', () => toggleSellerShipped());
+            sellerShowReceivedCheckbox.addEventListener('change', () => toggleSellerReceived());
+            sellerShowBuyerReviewCheckbox.addEventListener('change', () => toggleSellerBuyerReview());
+            sellerShowSellerReviewCheckbox.addEventListener('change', () => toggleSellerSellerReview());
+            sellerBuyerReviewContentInput.addEventListener('input', () => updateSellerBuyerReviewContent());
+            sellerSellerReviewContentInput.addEventListener('input', () => updateSellerSellerReviewContent());
+            
+            // 清空对话 - 买家视角
+            clearMessagesBtn.addEventListener('click', () => clearMessages('buyer'));
+            
+            // 清空对话 - 卖家视角
+            sellerClearMessagesBtn.addEventListener('click', () => clearMessages('seller'));
+            
+            // 添加消息 - 买家视角
+            addLeftMessageBtn.addEventListener('click', () => addMessage('buyer', 'left'));
+            addRightMessageBtn.addEventListener('click', () => addMessage('buyer', 'right'));
+            newMessageInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') addMessage('buyer', 'right');
+            });
+            
+            // 添加消息 - 卖家视角
+            sellerAddLeftMessageBtn.addEventListener('click', () => addMessage('seller', 'left'));
+            sellerAddRightMessageBtn.addEventListener('click', () => addMessage('seller', 'right'));
+            sellerNewMessageInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') addMessage('seller', 'right');
+            });
+            
+            // 保存图片 - 买家视角
+            saveImageBtn.addEventListener('click', () => saveAsPNG('buyer'));
+            
+            // 保存图片 - 卖家视角
+            sellerSaveImageBtn.addEventListener('click', () => saveAsPNG('seller'));
+            
+            // 新增：气泡颜色事件监听 - 买家视角
+            leftBubbleColorInput.addEventListener('input', updateBubbleColors);
+            rightBubbleColorInput.addEventListener('input', updateBubbleColors);
+            resetBubbleColorsBtn.addEventListener('click', () => resetBubbleColors('buyer'));
+            
+            // 新增：气泡颜色事件监听 - 卖家视角
+            sellerLeftBubbleColorInput.addEventListener('input', updateSellerBubbleColors);
+            sellerRightBubbleColorInput.addEventListener('input', updateSellerBubbleColors);
+            sellerResetBubbleColorsBtn.addEventListener('click', () => resetBubbleColors('seller'));
+        }
+        
+        // 更新气泡颜色 - 买家视角
+        function updateBubbleColors() {
+            const leftColor = leftBubbleColorInput.value;
+            const rightColor = rightBubbleColorInput.value;
+            
+            // 更新CSS变量
+            document.documentElement.style.setProperty('--left-bubble-color', leftColor);
+            document.documentElement.style.setProperty('--right-bubble-color', rightColor);
+            
+            // 更新颜色预览
+            leftColorPreview.style.backgroundColor = leftColor;
+            rightColorPreview.style.backgroundColor = rightColor;
+            
+            // 保存到本地存储
+            saveBubbleColorsToLocalStorage('buyer');
+        }
+        
+        // 更新气泡颜色 - 卖家视角
+        function updateSellerBubbleColors() {
+            const leftColor = sellerLeftBubbleColorInput.value;
+            const rightColor = sellerRightBubbleColorInput.value;
+            
+            // 更新卖家预览的气泡颜色
+            const sellerStyle = document.createElement('style');
+            sellerStyle.id = 'seller-bubble-colors';
+            sellerStyle.textContent = `
+                #sellerPreview .left-message { background-color: ${leftColor}; }
+                #sellerPreview .right-message { background-color: ${rightColor}; }
+            `;
+            
+            // 移除旧样式并添加新样式
+            const oldStyle = document.getElementById('seller-bubble-colors');
+            if (oldStyle) oldStyle.remove();
+            document.head.appendChild(sellerStyle);
+            
+            // 更新颜色预览
+            sellerLeftColorPreview.style.backgroundColor = leftColor;
+            sellerRightColorPreview.style.backgroundColor = rightColor;
+            
+            // 保存到本地存储
+            saveBubbleColorsToLocalStorage('seller');
+        }
+        
+        // 重置气泡颜色
+        function resetBubbleColors(perspective) {
+            if (confirm('确定要重置气泡颜色为默认值吗？')) {
+                if (perspective === 'buyer') {
+                    leftBubbleColorInput.value = defaultLeftBubbleColor;
+                    rightBubbleColorInput.value = defaultRightBubbleColor;
+                    updateBubbleColors();
+                } else {
+                    sellerLeftBubbleColorInput.value = defaultLeftBubbleColor;
+                    sellerRightBubbleColorInput.value = defaultRightBubbleColor;
+                    updateSellerBubbleColors();
+                }
+            }
+        }
+        
+        // 保存气泡颜色到本地存储
+        function saveBubbleColorsToLocalStorage(perspective) {
+            let bubbleColors = {};
+            
+            if (perspective === 'buyer') {
+                bubbleColors = {
+                    left: leftBubbleColorInput.value,
+                    right: rightBubbleColorInput.value
+                };
+            } else {
+                bubbleColors = {
+                    left: sellerLeftBubbleColorInput.value,
+                    right: sellerRightBubbleColorInput.value
+                };
+            }
+            
+            localStorage.setItem(`xianyuBubbleColors_${perspective}`, JSON.stringify(bubbleColors));
+        }
+        
+        // 从本地存储加载气泡颜色
+        function loadBubbleColorsFromLocalStorage(perspective) {
+            const savedColors = localStorage.getItem(`xianyuBubbleColors_${perspective}`);
+            if (savedColors) {
+                try {
+                    const colors = JSON.parse(savedColors);
+                    if (perspective === 'buyer') {
+                        leftBubbleColorInput.value = colors.left || defaultLeftBubbleColor;
+                        rightBubbleColorInput.value = colors.right || defaultRightBubbleColor;
+                        updateBubbleColors();
+                    } else {
+                        sellerLeftBubbleColorInput.value = colors.left || defaultLeftBubbleColor;
+                        sellerRightBubbleColorInput.value = colors.right || defaultRightBubbleColor;
+                        updateSellerBubbleColors();
+                    }
+                } catch (e) {
+                    console.error('加载气泡颜色失败:', e);
+                }
+            }
+        }
+        
+        // 处理图片上传
+        function handleImageUpload(perspective) {
+            const file = perspective === 'buyer' ? imageInput.files[0] : sellerImageInput.files[0];
+            if (!file) return;
+            
+            // 检查文件类型
+            if (!file.type.match('image.*')) {
+                alert('请选择图片文件');
+                return;
+            }
+            
+            // 创建文件阅读器
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                // 显示预览
+                const targetImageContainer = perspective === 'buyer' ? productImage : sellerProductImage;
+                const defaultImage = targetImageContainer.querySelector('.default-image');
+                
+                if (defaultImage) {
+                    defaultImage.style.display = 'none';
+                }
+                
+                // 创建图片元素
+                const img = document.createElement('img');
+                img.src = e.target.result;
+                img.alt = '商品图片';
+                
+                // 清空并添加新图片
+                targetImageContainer.innerHTML = '';
+                targetImageContainer.appendChild(img);
+                
+                // 重新添加上传按钮
+                const uploadBtn = perspective === 'buyer' ? imageUploadBtn.cloneNode(true) : sellerImageUploadBtn.cloneNode(true);
+                targetImageContainer.appendChild(uploadBtn);
+                
+                // 重新添加文件输入
+                const fileInput = perspective === 'buyer' ? imageInput.cloneNode(true) : sellerImageInput.cloneNode(true);
+                fileInput.style.display = 'none';
+                targetImageContainer.appendChild(fileInput);
+                
+                // 重新绑定事件
+                if (perspective === 'buyer') {
+                    buyerImageUploaded = true;
+                    uploadBtn.addEventListener('click', () => fileInput.click());
+                    fileInput.addEventListener('change', () => handleImageUpload('buyer'));
+                } else {
+                    sellerImageUploaded = true;
+                    uploadBtn.addEventListener('click', () => fileInput.click());
+                    fileInput.addEventListener('change', () => handleImageUpload('seller'));
+                }
+            };
+            
+            reader.readAsDataURL(file);
+        }
+        
+        // 切换小刀价显示
+        function toggleBargain(perspective) {
+            const isBuyer = perspective === 'buyer';
+            const checkbox = isBuyer ? enableBargainCheckbox : sellerEnableBargainCheckbox;
+            const priceGroup = isBuyer ? bargainPriceGroup : sellerBargainPriceGroup;
+            const priceInput = isBuyer ? bargainPriceInput : sellerBargainPriceInput;
+            const messages = isBuyer ? buyerChatMessages : sellerChatMessages;
+            const renderFunction = isBuyer ? renderBuyerMessages : renderSellerMessages;
+            
+            if (checkbox.checked) {
+                priceGroup.style.display = 'flex';
+                
+                // 卖家界面不需要显示按钮，所以这里只对买家界面显示按钮
+                if (isBuyer) {
+                    const bargainBtn = previewBargainBtn;
+                    bargainBtn.style.display = 'block';
+                    bargainBtn.textContent = `¥${priceInput.value} 小刀价买`;
+                }
+                
+                // 检查是否已存在小刀消息，如果没有则添加
+                const hasBargainMessage = messages.some(msg => 
+                    msg.content.includes('我已小刀，待刀成')
+                );
+                
+                if (!hasBargainMessage) {
+                    // 对于卖家视角，小刀消息应该在左边（买家发的）
+                    const side = perspective === 'seller' ? 'left' : 'right';
+                    
+                    const bargainMessage = {
+                        id: 'bargain-msg-' + Date.now(),
+                        side: side,
+                        content: '我已小刀，待刀成<br>多人小刀优惠一触即发，快分享好友一起刀一下',
+                        time: '20:44',
+                        readStatus: '已读',
+                        showWarningIcon: false
+                    };
+                    
+                    messages.push(bargainMessage);
+                    renderFunction();
+                }
+            } else {
+                priceGroup.style.display = 'none';
+                
+                // 卖家界面不需要显示按钮，所以这里只对买家界面隐藏按钮
+                if (isBuyer) {
+                    const bargainBtn = previewBargainBtn;
+                    bargainBtn.style.display = 'none';
+                }
+                
+                // 移除小刀消息
+                if (isBuyer) {
+                    buyerChatMessages = buyerChatMessages.filter(msg => 
+                        !msg.content.includes('我已小刀，待刀成')
+                    );
+                } else {
+                    sellerChatMessages = sellerChatMessages.filter(msg => 
+                        !msg.content.includes('我已小刀，待刀成')
+                    );
+                }
+                renderFunction();
+            }
+        }
+        
+        // 更新小刀价格
+        function updateBargainPrice(perspective) {
+            const isBuyer = perspective === 'buyer';
+            const checkbox = isBuyer ? enableBargainCheckbox : sellerEnableBargainCheckbox;
+            const priceInput = isBuyer ? bargainPriceInput : sellerBargainPriceInput;
+            
+            if (checkbox.checked && isBuyer) {
+                // 只在买家界面更新按钮文本
+                const bargainBtn = previewBargainBtn;
+                bargainBtn.textContent = `¥${priceInput.value} 小刀价买`;
+            }
+        }
+        
+        // 切换退款显示
+        function toggleRefund(perspective) {
+            const isBuyer = perspective === 'buyer';
+            const checkbox = isBuyer ? enableRefundCheckbox : sellerEnableRefundCheckbox;
+            const messages = isBuyer ? buyerChatMessages : sellerChatMessages;
+            const renderFunction = isBuyer ? renderBuyerMessages : renderSellerMessages;
+            
+            if (checkbox.checked) {
+                // 检查是否已存在退款消息，如果没有则添加
+                const hasRefundMessage = messages.some(msg => 
+                    msg.content.includes('我发起了退款申请')
+                );
+                
+                if (!hasRefundMessage) {
+                    // 对于卖家视角，退款消息应该在左边（买家发的）
+                    const side = perspective === 'seller' ? 'left' : 'right';
+                    
+                    const refundMessage = {
+                        id: 'refund-msg-' + Date.now(),
+                        side: side,
+                        content: '我发起了退款申请<br>等待你处理，请确认操作',
+                        time: '20:44',
+                        readStatus: '已读',
+                        showWarningIcon: false
+                    };
+                    
+                    messages.push(refundMessage);
+                    renderFunction();
+                }
+            } else {
+                // 移除退款消息
+                if (isBuyer) {
+                    buyerChatMessages = buyerChatMessages.filter(msg => 
+                        !msg.content.includes('我发起了退款申请')
+                    );
+                } else {
+                    sellerChatMessages = sellerChatMessages.filter(msg => 
+                        !msg.content.includes('我发起了退款申请')
+                    );
+                }
+                renderFunction();
+            }
+        }
+        
+        // 买家视角：切换卖家已发货消息
+        function toggleBuyerShipped() {
+            const messageId = 'buyer-shipped';
+            const messageIndex = buyerChatMessages.findIndex(msg => msg.id === messageId);
+            
+            if (buyerShowShippedCheckbox.checked) {
+                // 如果消息不存在，则添加
+                if (messageIndex === -1) {
+                    const now = new Date();
+                    const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+                    
+                    const shippedMessage = {
+                        id: messageId,
+                        side: 'left',
+                        content: `
+                            <div class="status-message">卖家已发货</div>
+                            <div class="status-subtext">卖家已发货，请耐心等待</div>
+                        `,
+                        time: timeStr,
+                        readStatus: '已读',
+                        showWarningIcon: false,
+                        isStatusMessage: true
+                    };
+                    
+                    buyerChatMessages.push(shippedMessage);
+                    renderBuyerMessages();
+                }
+            } else {
+                // 如果消息存在，则删除
+                if (messageIndex !== -1) {
+                    buyerChatMessages.splice(messageIndex, 1);
+                    renderBuyerMessages();
+                }
+            }
+        }
+        
+        // 买家视角：切换我已收货消息
+        function toggleBuyerReceived() {
+            const messageId = 'buyer-received';
+            const messageIndex = buyerChatMessages.findIndex(msg => msg.id === messageId);
+            
+            if (buyerShowReceivedCheckbox.checked) {
+                // 如果消息不存在，则添加
+                if (messageIndex === -1) {
+                    const now = new Date();
+                    const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+                    
+                    const receivedMessage = {
+                        id: messageId,
+                        side: 'right',
+                        content: `
+                            <div class="status-message">我已确认收货，交易成功</div>
+                            <div class="status-subtext">快给ta一个评价吧～<br>说说这次的交易体验，帮助更多人</div>
+                        `,
+                        time: timeStr,
+                        readStatus: '已读',
+                        showWarningIcon: false,
+                        isStatusMessage: true
+                    };
+                    
+                    buyerChatMessages.push(receivedMessage);
+                    renderBuyerMessages();
+                }
+            } else {
+                // 如果消息存在，则删除
+                if (messageIndex !== -1) {
+                    buyerChatMessages.splice(messageIndex, 1);
+                    renderBuyerMessages();
+                }
+            }
+        }
+        
+        // 买家视角：切换买家评价消息
+        function toggleBuyerBuyerReview() {
+            const messageId = 'buyer-buyer-review';
+            const messageIndex = buyerChatMessages.findIndex(msg => msg.id === messageId);
+            
+            if (buyerShowBuyerReviewCheckbox.checked) {
+                // 显示评价内容输入框
+                buyerBuyerReviewContentGroup.style.display = 'flex';
+                
+                // 如果消息不存在，则添加
+                if (messageIndex === -1) {
+                    const now = new Date();
+                    const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+                    const reviewContent = buyerBuyerReviewContentInput.value || '期待你的评价';
+                    
+                    const reviewMessage = {
+                        id: messageId,
+                        side: 'right',
+                        content: `
+                            <div class="status-message">我完成了评价</div>
+                            <div class="review-message">
+                                <div class="review-content">${reviewContent}</div>
+                                <a href="#" class="review-link">[查看评价]</a>
+                            </div>
+                        `,
+                        time: timeStr,
+                        readStatus: '已读',
+                        showWarningIcon: false,
+                        isStatusMessage: true,
+                        isReviewMessage: true
+                    };
+                    
+                    buyerChatMessages.push(reviewMessage);
+                    renderBuyerMessages();
+                }
+            } else {
+                // 隐藏评价内容输入框
+                buyerBuyerReviewContentGroup.style.display = 'none';
+                
+                // 如果消息存在，则删除
+                if (messageIndex !== -1) {
+                    buyerChatMessages.splice(messageIndex, 1);
+                    renderBuyerMessages();
+                }
+            }
+        }
+        
+        // 买家视角：切换卖家评价消息
+        function toggleBuyerSellerReview() {
+            const messageId = 'buyer-seller-review';
+            const messageIndex = buyerChatMessages.findIndex(msg => msg.id === messageId);
+            
+            if (buyerShowSellerReviewCheckbox.checked) {
+                // 显示评价内容输入框
+                buyerSellerReviewContentGroup.style.display = 'flex';
+                
+                // 如果消息不存在，则添加
+                if (messageIndex === -1) {
+                    const now = new Date();
+                    const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+                    const reviewContent = buyerSellerReviewContentInput.value || '已完成互评，可以查看评价';
+                    
+                    const reviewMessage = {
+                        id: messageId,
+                        side: 'left',
+                        content: `
+                            <div class="status-message">我完成了评价</div>
+                            <div class="review-message">
+                                <div class="review-content">${reviewContent}</div>
+                                <a href="#" class="review-link">[查看评价]</a>
+                            </div>
+                        `,
+                        time: timeStr,
+                        readStatus: '已读',
+                        showWarningIcon: false,
+                        isStatusMessage: true,
+                        isReviewMessage: true
+                    };
+                    
+                    buyerChatMessages.push(reviewMessage);
+                    renderBuyerMessages();
+                }
+            } else {
+                // 隐藏评价内容输入框
+                buyerSellerReviewContentGroup.style.display = 'none';
+                
+                // 如果消息存在，则删除
+                if (messageIndex !== -1) {
+                    buyerChatMessages.splice(messageIndex, 1);
+                    renderBuyerMessages();
+                }
+            }
+        }
+        
+        // 更新买家视角的买家评价内容
+        function updateBuyerBuyerReviewContent() {
+            const messageId = 'buyer-buyer-review';
+            const messageIndex = buyerChatMessages.findIndex(msg => msg.id === messageId);
+            
+            if (messageIndex !== -1) {
+                const timeStr = buyerChatMessages[messageIndex].time;
+                const reviewContent = buyerBuyerReviewContentInput.value || '期待你的评价';
+                
+                buyerChatMessages[messageIndex].content = `
+                    <div class="status-message">我完成了评价</div>
+                    <div class="review-message">
+                        <div class="review-content">${reviewContent}</div>
+                        <a href="#" class="review-link">[查看评价]</a>
+                    </div>
+                `;
+                
+                renderBuyerMessages();
+            }
+        }
+        
+        // 更新买家视角的卖家评价内容
+        function updateBuyerSellerReviewContent() {
+            const messageId = 'buyer-seller-review';
+            const messageIndex = buyerChatMessages.findIndex(msg => msg.id === messageId);
+            
+            if (messageIndex !== -1) {
+                const timeStr = buyerChatMessages[messageIndex].time;
+                const reviewContent = buyerSellerReviewContentInput.value || '已完成互评，可以查看评价';
+                
+                buyerChatMessages[messageIndex].content = `
+                    <div class="status-message">我完成了评价</div>
+                    <div class="review-message">
+                        <div class="review-content">${reviewContent}</div>
+                        <a href="#" class="review-link">[查看评价]</a>
+                    </div>
+                `;
+                
+                renderBuyerMessages();
+            }
+        }
+        
+        // 卖家视角：切换我已发货消息
+        function toggleSellerShipped() {
+            const messageId = 'seller-shipped';
+            const messageIndex = sellerChatMessages.findIndex(msg => msg.id === messageId);
+            
+            if (sellerShowShippedCheckbox.checked) {
+                // 如果消息不存在，则添加
+                if (messageIndex === -1) {
+                    const now = new Date();
+                    const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+                    
+                    const shippedMessage = {
+                        id: messageId,
+                        side: 'right',
+                        content: `
+                            <div class="status-message">我已发货</div>
+                            <div class="status-subtext">商品已发出，请注意查收</div>
+                        `,
+                        time: timeStr,
+                        readStatus: '已读',
+                        showWarningIcon: false,
+                        isStatusMessage: true
+                    };
+                    
+                    sellerChatMessages.push(shippedMessage);
+                    renderSellerMessages();
+                }
+            } else {
+                // 如果消息存在，则删除
+                if (messageIndex !== -1) {
+                    sellerChatMessages.splice(messageIndex, 1);
+                    renderSellerMessages();
+                }
+            }
+        }
+        
+        // 卖家视角：切换买家已收货消息
+        function toggleSellerReceived() {
+            const messageId = 'seller-received';
+            const messageIndex = sellerChatMessages.findIndex(msg => msg.id === messageId);
+            
+            if (sellerShowReceivedCheckbox.checked) {
+                // 如果消息不存在，则添加
+                if (messageIndex === -1) {
+                    const now = new Date();
+                    const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+                    
+                    const receivedMessage = {
+                        id: messageId,
+                        side: 'left',
+                        content: `
+                            <div class="status-message">买家已确认收货，交易成功</div>
+                            <div class="status-subtext">快给ta一个评价吧～<br>说说这次的交易体验，帮助更多人</div>
+                        `,
+                        time: timeStr,
+                        readStatus: '已读',
+                        showWarningIcon: false,
+                        isStatusMessage: true
+                    };
+                    
+                    sellerChatMessages.push(receivedMessage);
+                    renderSellerMessages();
+                }
+            } else {
+                // 如果消息存在，则删除
+                if (messageIndex !== -1) {
+                    sellerChatMessages.splice(messageIndex, 1);
+                    renderSellerMessages();
+                }
+            }
+        }
+        
+        // 卖家视角：切换买家评价消息
+        function toggleSellerBuyerReview() {
+            const messageId = 'seller-buyer-review';
+            const messageIndex = sellerChatMessages.findIndex(msg => msg.id === messageId);
+            
+            if (sellerShowBuyerReviewCheckbox.checked) {
+                // 显示评价内容输入框
+                sellerBuyerReviewContentGroup.style.display = 'flex';
+                
+                // 如果消息不存在，则添加
+                if (messageIndex === -1) {
+                    const now = new Date();
+                    const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+                    const reviewContent = sellerBuyerReviewContentInput.value || '期待你的评价';
+                    
+                    const reviewMessage = {
+                        id: messageId,
+                        side: 'left',
+                        content: `
+                            <div class="status-message">我完成了评价</div>
+                            <div class="review-message">
+                                <div class="review-content">${reviewContent}</div>
+                                <a href="#" class="review-link">[查看评价]</a>
+                            </div>
+                        `,
+                        time: timeStr,
+                        readStatus: '已读',
+                        showWarningIcon: false,
+                        isStatusMessage: true,
+                        isReviewMessage: true
+                    };
+                    
+                    sellerChatMessages.push(reviewMessage);
+                    renderSellerMessages();
+                }
+            } else {
+                // 隐藏评价内容输入框
+                sellerBuyerReviewContentGroup.style.display = 'none';
+                
+                // 如果消息存在，则删除
+                if (messageIndex !== -1) {
+                    sellerChatMessages.splice(messageIndex, 1);
+                    renderSellerMessages();
+                }
+            }
+        }
+        
+        // 卖家视角：切换卖家评价消息
+        function toggleSellerSellerReview() {
+            const messageId = 'seller-seller-review';
+            const messageIndex = sellerChatMessages.findIndex(msg => msg.id === messageId);
+            
+            if (sellerShowSellerReviewCheckbox.checked) {
+                // 显示评价内容输入框
+                sellerSellerReviewContentGroup.style.display = 'flex';
+                
+                // 如果消息不存在，则添加
+                if (messageIndex === -1) {
+                    const now = new Date();
+                    const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+                    const reviewContent = sellerSellerReviewContentInput.value || '已完成互评，可以查看评价';
+                    
+                    const reviewMessage = {
+                        id: messageId,
+                        side: 'right',
+                        content: `
+                            <div class="status-message">我完成了评价</div>
+                            <div class="review-message">
+                                <div class="review-content">${reviewContent}</div>
+                                <a href="#" class="review-link">[查看评价]</a>
+                            </div>
+                        `,
+                        time: timeStr,
+                        readStatus: '已读',
+                        showWarningIcon: false,
+                        isStatusMessage: true,
+                        isReviewMessage: true
+                    };
+                    
+                    sellerChatMessages.push(reviewMessage);
+                    renderSellerMessages();
+                }
+            } else {
+                // 隐藏评价内容输入框
+                sellerSellerReviewContentGroup.style.display = 'none';
+                
+                // 如果消息存在，则删除
+                if (messageIndex !== -1) {
+                    sellerChatMessages.splice(messageIndex, 1);
+                    renderSellerMessages();
+                }
+            }
+        }
+        
+        // 更新卖家视角的买家评价内容
+        function updateSellerBuyerReviewContent() {
+            const messageId = 'seller-buyer-review';
+            const messageIndex = sellerChatMessages.findIndex(msg => msg.id === messageId);
+            
+            if (messageIndex !== -1) {
+                const timeStr = sellerChatMessages[messageIndex].time;
+                const reviewContent = sellerBuyerReviewContentInput.value || '期待你的评价';
+                
+                sellerChatMessages[messageIndex].content = `
+                    <div class="status-message">我完成了评价</div>
+                    <div class="review-message">
+                        <div class="review-content">${reviewContent}</div>
+                        <a href="#" class="review-link">[查看评价]</a>
+                    </div>
+                `;
+                
+                renderSellerMessages();
+            }
+        }
+        
+        // 更新卖家视角的卖家评价内容
+        function updateSellerSellerReviewContent() {
+            const messageId = 'seller-seller-review';
+            const messageIndex = sellerChatMessages.findIndex(msg => msg.id === messageId);
+            
+            if (messageIndex !== -1) {
+                const timeStr = sellerChatMessages[messageIndex].time;
+                const reviewContent = sellerSellerReviewContentInput.value || '已完成互评，可以查看评价';
+                
+                sellerChatMessages[messageIndex].content = `
+                    <div class="status-message">我完成了评价</div>
+                    <div class="review-message">
+                        <div class="review-content">${reviewContent}</div>
+                        <a href="#" class="review-link">[查看评价]</a>
+                    </div>
+                `;
+                
+                renderSellerMessages();
+            }
+        }
+        
+        // 添加消息
+        function addMessage(perspective, side) {
+            const isBuyer = perspective === 'buyer';
+            const input = isBuyer ? newMessageInput : sellerNewMessageInput;
+            const messages = isBuyer ? buyerChatMessages : sellerChatMessages;
+            const renderFunction = isBuyer ? renderBuyerMessages : renderSellerMessages;
+            const chatContainer = isBuyer ? buyerChatContainer : sellerChatContainer;
+            
+            const content = input.value.trim();
+            if (!content) {
+                alert('请输入消息内容');
+                return;
+            }
+            
+            // 获取当前时间
+            const now = new Date();
+            const hours = now.getHours().toString().padStart(2, '0');
+            const minutes = now.getMinutes().toString().padStart(2, '0');
+            const currentTime = `${hours}:${minutes}`;
+            
+            const message = {
+                id: 'msg-' + Date.now(),
+                side: side,
+                content: content.replace(/\n/g, '<br>'),
+                time: currentTime,
+                readStatus: '已读',
+                showWarningIcon: false
+            };
+            
+            messages.push(message);
+            renderFunction();
+            
+            // 清空输入框
+            input.value = '';
+            
+            // 滚动到底部
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+        
+        // 渲染买家消息
+        function renderBuyerMessages() {
+            buyerChatContainer.innerHTML = '';
+            
+            buyerChatMessages.forEach((message) => {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `chat-message ${message.side === 'left' ? 'left-message' : 'right-message'}`;
+                messageDiv.dataset.id = message.id;
+                
+                let html = `<div class="message-content">${message.content}</div>`;
+                
+                // 添加消息操作按钮
+                html += `<div class="message-actions">
+                            <button class="action-btn edit-btn" title="编辑消息"><i class="fas fa-edit"></i></button>
+                            <button class="action-btn warning-btn" title="${message.showWarningIcon ? '移除' : '添加'}红圈感叹号">
+                                <i class="fas ${message.showWarningIcon ? 'fa-exclamation-circle warning-active' : 'fa-exclamation'}"></i>
+                            </button>
+                            <button class="action-btn delete-btn" title="删除消息"><i class="fas fa-trash"></i></button>
+                         </div>`;
+                
+                // 添加消息底部信息（时间和已读状态）
+                html += `<div class="message-footer">
+                            <div class="message-time" title="点击修改时间">${message.time}</div>
+                            <div class="read-status" title="点击切换已读状态">${message.readStatus}</div>
+                         </div>`;
+                
+                // 添加警告图标
+                if (message.showWarningIcon) {
+                    html += `<div class="warning-icon"><i class="fas fa-exclamation-circle"></i></div>`;
+                }
+                
+                messageDiv.innerHTML = html;
+                buyerChatContainer.appendChild(messageDiv);
+                
+                // 添加消息操作事件
+                const editBtn = messageDiv.querySelector('.edit-btn');
+                const warningBtn = messageDiv.querySelector('.warning-btn');
+                const deleteBtn = messageDiv.querySelector('.delete-btn');
+                const timeElement = messageDiv.querySelector('.message-time');
+                const readStatusElement = messageDiv.querySelector('.read-status');
+                
+                // 为状态消息添加特殊编辑处理
+                if (message.isStatusMessage) {
+                    editBtn.addEventListener('click', () => editStatusMessage('buyer', message.id));
+                } else {
+                    editBtn.addEventListener('click', () => editMessage('buyer', message.id));
+                }
+                
+                warningBtn.addEventListener('click', () => toggleMessageWarning('buyer', message.id));
+                deleteBtn.addEventListener('click', () => deleteMessage('buyer', message.id));
+                timeElement.addEventListener('click', () => editMessageTime('buyer', message.id));
+                readStatusElement.addEventListener('click', () => toggleMessageReadStatus('buyer', message.id));
+            });
+        }
+        
+        // 渲染卖家消息
+        function renderSellerMessages() {
+            sellerChatContainer.innerHTML = '';
+            
+            sellerChatMessages.forEach((message) => {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `chat-message ${message.side === 'left' ? 'left-message' : 'right-message'}`;
+                messageDiv.dataset.id = message.id;
+                
+                let html = `<div class="message-content">${message.content}</div>`;
+                
+                // 添加消息操作按钮
+                html += `<div class="message-actions">
+                            <button class="action-btn edit-btn" title="编辑消息"><i class="fas fa-edit"></i></button>
+                            <button class="action-btn warning-btn" title="${message.showWarningIcon ? '移除' : '添加'}红圈感叹号">
+                                <i class="fas ${message.showWarningIcon ? 'fa-exclamation-circle warning-active' : 'fa-exclamation'}"></i>
+                            </button>
+                            <button class="action-btn delete-btn" title="删除消息"><i class="fas fa-trash"></i></button>
+                         </div>`;
+                
+                // 添加消息底部信息（时间和已读状态）
+                html += `<div class="message-footer">
+                            <div class="message-time" title="点击修改时间">${message.time}</div>
+                            <div class="read-status" title="点击切换已读状态">${message.readStatus}</div>
+                         </div>`;
+                
+                // 添加警告图标
+                if (message.showWarningIcon) {
+                    html += `<div class="warning-icon"><i class="fas fa-exclamation-circle"></i></div>`;
+                }
+                
+                messageDiv.innerHTML = html;
+                sellerChatContainer.appendChild(messageDiv);
+                
+                // 添加消息操作事件
+                const editBtn = messageDiv.querySelector('.edit-btn');
+                const warningBtn = messageDiv.querySelector('.warning-btn');
+                const deleteBtn = messageDiv.querySelector('.delete-btn');
+                const timeElement = messageDiv.querySelector('.message-time');
+                const readStatusElement = messageDiv.querySelector('.read-status');
+                
+                // 为状态消息添加特殊编辑处理
+                if (message.isStatusMessage) {
+                    editBtn.addEventListener('click', () => editStatusMessage('seller', message.id));
+                } else {
+                    editBtn.addEventListener('click', () => editMessage('seller', message.id));
+                }
+                
+                warningBtn.addEventListener('click', () => toggleMessageWarning('seller', message.id));
+                deleteBtn.addEventListener('click', () => deleteMessage('seller', message.id));
+                timeElement.addEventListener('click', () => editMessageTime('seller', message.id));
+                readStatusElement.addEventListener('click', () => toggleMessageReadStatus('seller', message.id));
+            });
+        }
+        
+        // 编辑消息
+        function editMessage(perspective, messageId) {
+            const isBuyer = perspective === 'buyer';
+            const messages = isBuyer ? buyerChatMessages : sellerChatMessages;
+            const renderFunction = isBuyer ? renderBuyerMessages : renderSellerMessages;
+            
+            const messageIndex = messages.findIndex(msg => msg.id === messageId);
+            if (messageIndex === -1) return;
+            
+            const message = messages[messageIndex];
+            const newContent = prompt('编辑消息内容：', message.content.replace(/<br>/g, '\n').replace(/<[^>]*>/g, ''));
+            
+            if (newContent !== null) {
+                message.content = newContent.replace(/\n/g, '<br>');
+                renderFunction();
+            }
+        }
+        
+        // 编辑状态消息
+        function editStatusMessage(perspective, messageId) {
+            const isBuyer = perspective === 'buyer';
+            const messages = isBuyer ? buyerChatMessages : sellerChatMessages;
+            const renderFunction = isBuyer ? renderBuyerMessages : renderSellerMessages;
+            
+            const messageIndex = messages.findIndex(msg => msg.id === messageId);
+            if (messageIndex === -1) return;
+            
+            const message = messages[messageIndex];
+            
+            // 提取纯文本内容
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = message.content;
+            const textContent = tempDiv.textContent || tempDiv.innerText || '';
+            
+            const newContent = prompt('编辑消息内容：', textContent);
+            
+            if (newContent !== null) {
+                // 根据消息类型重新构建HTML
+                if (message.id === 'buyer-shipped' || message.id === 'seller-shipped') {
+                    message.content = `
+                        <div class="status-message">${newContent}</div>
+                        <div class="status-subtext">商品已发出，请注意查收</div>
+                    `;
+                } else if (message.id === 'buyer-received' || message.id === 'seller-received') {
+                    message.content = `
+                        <div class="status-message">${newContent}</div>
+                        <div class="status-subtext">快给ta一个评价吧～<br>说说这次的交易体验，帮助更多人</div>
+                    `;
+                } else if (message.id.includes('review')) {
+                    // 评价消息
+                    let reviewContent = '';
+                    if (isBuyer) {
+                        if (message.id === 'buyer-buyer-review') {
+                            reviewContent = buyerBuyerReviewContentInput.value || '期待你的评价';
+                        } else if (message.id === 'buyer-seller-review') {
+                            reviewContent = buyerSellerReviewContentInput.value || '已完成互评，可以查看评价';
+                        }
+                    } else {
+                        if (message.id === 'seller-buyer-review') {
+                            reviewContent = sellerBuyerReviewContentInput.value || '期待你的评价';
+                        } else if (message.id === 'seller-seller-review') {
+                            reviewContent = sellerSellerReviewContentInput.value || '已完成互评，可以查看评价';
+                        }
+                    }
+                    
+                    message.content = `
+                        <div class="status-message">${newContent}</div>
+                        <div class="review-message">
+                            <div class="review-content">${reviewContent}</div>
+                            <a href="#" class="review-link">[查看评价]</a>
+                        </div>
+                    `;
+                } else {
+                    // 对于其他状态消息，保持原始结构但更新主消息
+                    message.content = message.content.replace(/<div class="status-message">[^<]*<\/div>/, `<div class="status-message">${newContent}</div>`);
+                }
+                
+                renderFunction();
+            }
+        }
+        
+        // 编辑消息时间
+        function editMessageTime(perspective, messageId) {
+            const isBuyer = perspective === 'buyer';
+            const messages = isBuyer ? buyerChatMessages : sellerChatMessages;
+            const renderFunction = isBuyer ? renderBuyerMessages : renderSellerMessages;
+            
+            const messageIndex = messages.findIndex(msg => msg.id === messageId);
+            if (messageIndex === -1) return;
+            
+            const message = messages[messageIndex];
+            const newTime = prompt('编辑消息时间：', message.time);
+            
+            if (newTime !== null) {
+                message.time = newTime;
+                renderFunction();
+            }
+        }
+        
+        // 切换消息的已读状态
+        function toggleMessageReadStatus(perspective, messageId) {
+            const isBuyer = perspective === 'buyer';
+            const messages = isBuyer ? buyerChatMessages : sellerChatMessages;
+            const renderFunction = isBuyer ? renderBuyerMessages : renderSellerMessages;
+            
+            const messageIndex = messages.findIndex(msg => msg.id === messageId);
+            if (messageIndex === -1) return;
+            
+            const message = messages[messageIndex];
+            message.readStatus = message.readStatus === '已读' ? '未读' : '已读';
+            renderFunction();
+        }
+        
+        // 切换消息的红圈感叹号
+        function toggleMessageWarning(perspective, messageId) {
+            const isBuyer = perspective === 'buyer';
+            const messages = isBuyer ? buyerChatMessages : sellerChatMessages;
+            const renderFunction = isBuyer ? renderBuyerMessages : renderSellerMessages;
+            
+            const messageIndex = messages.findIndex(msg => msg.id === messageId);
+            if (messageIndex === -1) return;
+            
+            messages[messageIndex].showWarningIcon = !messages[messageIndex].showWarningIcon;
+            renderFunction();
+        }
+        
+        // 删除消息
+        function deleteMessage(perspective, messageId) {
+            if (perspective === 'buyer') {
+                buyerChatMessages = buyerChatMessages.filter(msg => msg.id !== messageId);
+                renderBuyerMessages();
+                
+                // 如果是特殊状态消息，更新对应的复选框状态
+                if (messageId === 'buyer-shipped') {
+                    buyerShowShippedCheckbox.checked = false;
+                } else if (messageId === 'buyer-received') {
+                    buyerShowReceivedCheckbox.checked = false;
+                } else if (messageId === 'buyer-buyer-review') {
+                    buyerShowBuyerReviewCheckbox.checked = false;
+                    buyerBuyerReviewContentGroup.style.display = 'none';
+                } else if (messageId === 'buyer-seller-review') {
+                    buyerShowSellerReviewCheckbox.checked = false;
+                    buyerSellerReviewContentGroup.style.display = 'none';
+                }
+            } else {
+                sellerChatMessages = sellerChatMessages.filter(msg => msg.id !== messageId);
+                renderSellerMessages();
+                
+                // 如果是特殊状态消息，更新对应的复选框状态
+                if (messageId === 'seller-shipped') {
+                    sellerShowShippedCheckbox.checked = false;
+                } else if (messageId === 'seller-received') {
+                    sellerShowReceivedCheckbox.checked = false;
+                } else if (messageId === 'seller-buyer-review') {
+                    sellerShowBuyerReviewCheckbox.checked = false;
+                    sellerBuyerReviewContentGroup.style.display = 'none';
+                } else if (messageId === 'seller-seller-review') {
+                    sellerShowSellerReviewCheckbox.checked = false;
+                    sellerSellerReviewContentGroup.style.display = 'none';
+                }
+            }
+        }
+        
+        // 加载示例消息
+        function loadExampleMessages() {
+            // 买家视角示例消息
+            buyerChatMessages = [
+                {
+                    id: 'msg-1',
+                    side: 'right',
+                    content: '我已拍下，待付款<br>请双方沟通及时确认价格',
+                    time: '20:44',
+                    readStatus: '已读',
+                    showWarningIcon: false
+                },
+                {
+                    id: 'msg-2',
+                    side: 'right', // 买家发的消息，在卖家视角显示在左边
+                    content: '我已付款，等待发货',
+                    time: '20:44',
+                    readStatus: '已读',
+                    showWarningIcon: false
+                },
+                {
+                    id: 'msg-3',
+                    side: 'right',
+                    content: '店铺名称和会员名直接点击就可以修改了。',
+                    time: '20:44',
+                    readStatus: '已读',
+                    showWarningIcon: false
+                },
+                {
+                    id: 'msg-4',
+                    side: 'left',
+                    content: '下面对话栏里可以输入内容自主选择靠左靠右。',
+                    time: '20:44',
+                    readStatus: '已读',
+                    showWarningIcon: false
+                },
+                {
+                    id: 'msg-5',
+                    side: 'right',
+                    content: '点击时间可以修改时间，点击"已读"可以切换成"未读"。',
+                    time: '20:44',
+                    readStatus: '已读',
+                    showWarningIcon: false
+                },
+                {
+                    id: 'msg-6',
+                    side: 'right',
+                    content: '电脑端鼠标悬停可以选择修改或删除之前发送的信息，或在气泡框前面添加拉黑/发送失败的红色感叹号。',
+                    time: '20:44',
+                    readStatus: '已读',
+                    showWarningIcon: false
+                },
+                {
+                    id: 'msg-7',
+                    side: 'left',
+                    content: '手机端点击之前发送的气泡也可以进行相同设置。',
+                    time: '20:44',
+                    readStatus: '已读',
+                    showWarningIcon: false
+                }
+            ];
+            
+            // 卖家视角示例消息 - 调整了消息方向
+            sellerChatMessages = [
+                {
+                    id: 'seller-msg-1',
+                    side: 'left', // 买家发的消息，在卖家视角显示在左边
+                    content: '我已拍下，待付款<br>请双方沟通及时确认价格',
+                    time: '20:44',
+                    readStatus: '已读',
+                    showWarningIcon: false
+                },
+                {
+                    id: 'seller-msg-2',
+                    side: 'left', // 买家发的消息，在卖家视角显示在左边
+                    content: '我已付款，等待发货',
+                    time: '20:44',
+                    readStatus: '已读',
+                    showWarningIcon: false
+                },
+                {
+                    id: 'seller-msg-3',
+                    side: 'right', // 卖家发的消息，在卖家视角显示在右边
+                    content: '买家名称和会员名直接点击就可以修改了。',
+                    time: '20:44',
+                    readStatus: '已读',
+                    showWarningIcon: false
+                },
+                {
+                    id: 'seller-msg-4',
+                    side: 'right',
+                    content: '下面对话栏里可以输入内容自主选择靠左靠右。',
+                    time: '20:44',
+                    readStatus: '已读',
+                    showWarningIcon: false
+                },
+                {
+                    id: 'seller-msg-5',
+                    side: 'right',
+                    content: '点击时间可以修改时间，点击"已读"可以切换成"未读"。',
+                    time: '20:44',
+                    readStatus: '已读',
+                    showWarningIcon: false
+                },
+                {
+                    id: 'seller-msg-6',
+                    side: 'right',
+                    content: '电脑端鼠标悬停可以选择修改或删除之前发送的信息，或在气泡框前面添加拉黑/发送失败的红色感叹号。',
+                    time: '20:44',
+                    readStatus: '已读',
+                    showWarningIcon: false
+                },
+                {
+                    id: 'seller-msg-7',
+                    side: 'left',
+                    content: '手机端点击之前发送的气泡也可以进行相同设置。',
+                    time: '20:44',
+                    readStatus: '已读',
+                    showWarningIcon: false
+                }
+            ];
+            
+            renderBuyerMessages();
+            renderSellerMessages();
+        }
+        
+        // 清空消息
+        function clearMessages(perspective) {
+            const isBuyer = perspective === 'buyer';
+            const messages = isBuyer ? buyerChatMessages : sellerChatMessages;
+            const renderFunction = isBuyer ? renderBuyerMessages : renderSellerMessages;
+            
+            if (messages.length === 0) {
+                alert('当前没有对话内容');
+                return;
+            }
+            
+            if (confirm('确定要清空所有对话内容吗？')) {
+                if (isBuyer) {
+                    buyerChatMessages = [];
+                    // 重置买家复选框状态
+                    buyerShowShippedCheckbox.checked = false;
+                    buyerShowReceivedCheckbox.checked = false;
+                    buyerShowBuyerReviewCheckbox.checked = false;
+                    buyerShowSellerReviewCheckbox.checked = false;
+                    buyerBuyerReviewContentGroup.style.display = 'none';
+                    buyerSellerReviewContentGroup.style.display = 'none';
+                } else {
+                    sellerChatMessages = [];
+                    // 重置卖家复选框状态
+                    sellerShowShippedCheckbox.checked = false;
+                    sellerShowReceivedCheckbox.checked = false;
+                    sellerShowBuyerReviewCheckbox.checked = false;
+                    sellerShowSellerReviewCheckbox.checked = false;
+                    sellerBuyerReviewContentGroup.style.display = 'none';
+                    sellerSellerReviewContentGroup.style.display = 'none';
+                }
+                renderFunction();
+            }
+        }
+        
+        // 切换视图
+        function toggleView() {
+            if (currentView === 'buyer') {
+                buyerPreview.style.display = 'block';
+                sellerPreview.style.display = 'none';
+            } else {
+                buyerPreview.style.display = 'none';
+                sellerPreview.style.display = 'block';
+            }
+        }
+        
+        // 保存为PNG图片
+        function saveAsPNG(perspective) {
+            const isBuyer = perspective === 'buyer';
+            const screenshotArea = isBuyer ? buyerScreenshotArea : sellerScreenshotArea;
+            const chatContainer = isBuyer ? buyerChatContainer : sellerChatContainer;
+            
+            // 临时隐藏消息操作按钮
+            const actionButtons = screenshotArea.querySelectorAll('.message-actions');
+            actionButtons.forEach(btn => {
+                btn.style.display = 'none';
+            });
+            
+            // 隐藏上传图片按钮
+            const uploadButton = isBuyer ? 
+                screenshotArea.querySelector('#imageUploadBtn') : 
+                screenshotArea.querySelector('#sellerImageUploadBtn');
+            const uploadButtonDisplay = uploadButton ? uploadButton.style.display : 'block';
+            if (uploadButton) {
+                uploadButton.style.display = 'none';
+            }
+            
+            // 保存原始样式
+            const chatContainerOriginalStyles = {
+                maxHeight: chatContainer.style.maxHeight,
+                overflow: chatContainer.style.overflow,
+                minHeight: chatContainer.style.minHeight
+            };
+            
+            // 临时移除聊天容器的高度限制，使其展开所有内容
+            chatContainer.style.maxHeight = 'none';
+            chatContainer.style.overflow = 'visible';
+            chatContainer.style.minHeight = 'auto';
+            
+            // 给截图区域添加导出模式类
+            screenshotArea.classList.add('export-mode');
+            
+            // 使用html2canvas截图指定区域
+            html2canvas(screenshotArea, {
+                backgroundColor: '#ffffff',
+                scale: 2, // 提高截图质量
+                useCORS: true,
+                logging: false,
+                allowTaint: true,
+                removeContainer: true,
+                height: screenshotArea.scrollHeight,
+                windowHeight: screenshotArea.scrollHeight,
+                onclone: function(clonedDoc) {
+                    // 在克隆的文档中，确保聊天容器没有高度限制
+                    const clonedChatContainer = clonedDoc.querySelector('.chat-container');
+                    if (clonedChatContainer) {
+                        clonedChatContainer.style.maxHeight = 'none';
+                        clonedChatContainer.style.overflow = 'visible';
+                        clonedChatContainer.style.minHeight = 'auto';
+                    }
+                    
+                    // 隐藏操作按钮
+                    const clonedActionButtons = clonedDoc.querySelectorAll('.message-actions');
+                    clonedActionButtons.forEach(btn => {
+                        btn.style.display = 'none';
+                    });
+                    
+                    // 隐藏上传按钮
+                    const clonedUploadButton = isBuyer ? 
+                        clonedDoc.getElementById('imageUploadBtn') : 
+                        clonedDoc.getElementById('sellerImageUploadBtn');
+                    if (clonedUploadButton) {
+                        clonedUploadButton.style.display = 'none';
+                    }
+                    
+                    // 确保气泡颜色被正确应用
+                    if (!isBuyer) {
+                        const sellerStyle = clonedDoc.createElement('style');
+                        sellerStyle.textContent = `
+                            #sellerPreview .left-message { background-color: ${sellerLeftBubbleColorInput.value}; }
+                            #sellerPreview .right-message { background-color: ${sellerRightBubbleColorInput.value}; }
+                        `;
+                        clonedDoc.head.appendChild(sellerStyle);
+                    }
+                }
+            }).then(canvas => {
+                // 恢复聊天容器的原始样式
+                chatContainer.style.maxHeight = chatContainerOriginalStyles.maxHeight;
+                chatContainer.style.overflow = chatContainerOriginalStyles.overflow;
+                chatContainer.style.minHeight = chatContainerOriginalStyles.minHeight;
+                
+                // 移除导出模式类
+                screenshotArea.classList.remove('export-mode');
+                
+                // 恢复消息操作按钮
+                actionButtons.forEach(btn => {
+                    btn.style.display = '';
+                });
+                
+                // 恢复上传图片按钮
+                if (uploadButton) {
+                    uploadButton.style.display = uploadButtonDisplay;
+                }
+                
+                // 创建下载链接
+                const link = document.createElement('a');
+                const timestamp = new Date().getTime();
+                const perspectiveText = isBuyer ? '买家' : '卖家';
+                link.download = `闲鱼对话截图-${perspectiveText}视角-${timestamp}.png`;
+                link.href = canvas.toDataURL('image/png');
+                
+                // 触发下载
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                alert('图片保存成功！已导出完整对话内容。');
+            }).catch(error => {
+                // 恢复聊天容器的原始样式
+                chatContainer.style.maxHeight = chatContainerOriginalStyles.maxHeight;
+                chatContainer.style.overflow = chatContainerOriginalStyles.overflow;
+                chatContainer.style.minHeight = chatContainerOriginalStyles.minHeight;
+                
+                // 移除导出模式类
+                screenshotArea.classList.remove('export-mode');
+                
+                // 恢复消息操作按钮
+                actionButtons.forEach(btn => {
+                    btn.style.display = '';
+                });
+                
+                // 恢复上传图片按钮
+                if (uploadButton) {
+                    uploadButton.style.display = uploadButtonDisplay;
+                }
+                
+                console.error('截图失败:', error);
+                alert('截图失败，请重试或检查浏览器兼容性。');
+            });
+        }
+        
+        // 初始化应用
+        document.addEventListener('DOMContentLoaded', () => {
+            init();
+            // 加载保存的气泡颜色
+            loadBubbleColorsFromLocalStorage('buyer');
+            loadBubbleColorsFromLocalStorage('seller');
+        });
+    </script>
+</body>
+</html>
